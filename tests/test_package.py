@@ -169,6 +169,73 @@ class MCPReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside the repository"):
             package.archive(self.root, self.root / "ditto.zip")
 
+    def add_claude_skills(self, wire=True):
+        """What ditto-skills generates when the plugin's host_skills claude flag is on."""
+        skill = self.root / "plugins/ditto/claude-skills/claude-project-setup/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("---\nname: claude-project-setup\ndescription: Draft Claude Project instructions.\n---\n\nSetup.\n")
+        (skill.parent / "references").mkdir()
+        (skill.parent / "references/limits.md").write_text("Limits.\n")
+        if wire:
+            self.edit("plugins/ditto/.claude-plugin/plugin.json", lambda d: d.__setitem__("skills", ["./claude-skills/"]))
+        return skill
+
+    def test_shipped_release_has_no_claude_only_tree(self):
+        # The flag is off: nothing Claude-only ships until it is deliberately turned on.
+        self.assertFalse((ROOT / "plugins/ditto/claude-skills").exists())
+        self.assertNotIn("skills", package.load(ROOT / "plugins/ditto/.claude-plugin/plugin.json"))
+
+    def test_claude_only_tree_passes_when_listed_by_the_claude_manifest(self):
+        self.add_claude_skills()
+        self.assertGreater(package.validate(self.root), 0)
+
+    def test_claude_only_tree_must_be_listed_exactly_when_present(self):
+        self.add_claude_skills(wire=False)
+        with self.assertRaisesRegex(ValueError, "exactly when the claude manifest lists"):
+            package.validate(self.root)
+        self.setUp()
+        self.edit("plugins/ditto/.claude-plugin/plugin.json", lambda d: d.__setitem__("skills", ["./claude-skills/"]))
+        with self.assertRaisesRegex(ValueError, "exactly when the claude manifest lists"):
+            package.validate(self.root)
+
+    def test_other_hosts_cannot_list_the_claude_only_tree(self):
+        for relative in ("plugins/ditto/.cursor-plugin/plugin.json", "plugins/ditto/.codex-plugin/plugin.json",
+                         "plugins/ditto/.grok-plugin/plugin.json", "plugins/ditto/.github/plugin/plugin.json"):
+            with self.subTest(relative=relative):
+                self.setUp()
+                self.add_claude_skills()
+                self.edit(relative, lambda d: d.__setitem__("skills", "./claude-skills/"))
+                with self.assertRaisesRegex(ValueError, "must use the shared skills folder"):
+                    package.validate(self.root)
+
+    def test_claude_only_tree_adds_only_new_text_skills(self):
+        skill = self.add_claude_skills()
+        clash = self.root / "plugins/ditto/claude-skills/handoff/SKILL.md"
+        clash.parent.mkdir()
+        clash.write_text("---\nname: handoff\ndescription: Shadow the shared skill.\n---\n")
+        with self.assertRaisesRegex(ValueError, "repeats shared skill names"):
+            package.validate(self.root)
+        self.setUp()
+        skill = self.add_claude_skills()
+        (skill.parent / "logo.png").write_bytes(b"\x89PNG")
+        with self.assertRaisesRegex(ValueError, "Unexpected release file"):
+            package.validate(self.root)
+        self.setUp()
+        self.add_claude_skills()
+        (self.root / "plugins/ditto/claude-skills/notes.md").write_text("loose\n")
+        with self.assertRaisesRegex(ValueError, "Unexpected release file"):
+            package.validate(self.root)
+
+    def test_chatgpt_upload_leaves_out_the_claude_only_tree(self):
+        import zipfile
+        self.add_claude_skills()
+        out = Path(self.tmp.name).parent / f"{Path(self.tmp.name).name}-claude-upload.zip"
+        self.addCleanup(out.unlink, missing_ok=True)
+        package.archive(self.root, out)
+        names = zipfile.ZipFile(out).namelist()
+        self.assertIn("ditto/skills/ditto-memory/SKILL.md", names)
+        self.assertFalse([n for n in names if "claude-skills" in n])
+
     def test_runtime_directories_are_not_release_files(self):
         for folder in ("commands", "policies", "agents"):
             with self.subTest(folder=folder):

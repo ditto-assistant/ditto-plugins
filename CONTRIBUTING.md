@@ -47,14 +47,23 @@ host. Every root marketplace lists the same plugins, and
 ## Host-specific content
 
 All hosts load the same `skills/` folder from a plugin directory. Claude and Grok
-always scan `skills/`, so separate skill trees per host are not possible within
-one plugin. Put host differences in:
+always scan `skills/`, so no host can be given a *different* shared tree. Put host
+differences in:
 
 - **manifests**: display name, logo, category, prompts, brand color
 - **MCP config files**: each host's transport field names
 - **host-labelled sections** of an adapter such as `adapters/ditto-memory.md`
+- **a host-only skill tree**, for skills that only make sense on one host.
+  Claude's `plugin.json` `skills` field adds folders to its default `skills/`
+  scan, so `plugins/<name>/claude-skills/` reaches Claude and no other host. It
+  is generated from the ditto-skills `host_skills` flag, which ships off; the
+  generator adds the tree and the manifest entry together, and
+  `scripts/validate_package.py` rejects one without the other, any other
+  manifest that lists it, and a name that repeats a shared skill. Do not create
+  or edit it by hand. See [docs/claude-projects-research.md](docs/claude-projects-research.md).
 
-Edit an adapter here, then regenerate. Common skill text is edited only in ditto-skills.
+Edit an adapter here, then regenerate. Common and host-only skill text is edited
+only in ditto-skills.
 
 ## Releases
 

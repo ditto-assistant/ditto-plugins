@@ -6,4 +6,10 @@ The generated SKILL.md, offline verifier and shared-skills.lock.json are materia
 
 Source main changes open distribution PRs through the source workflow. They do not merge, submit to a store or change hosted MCP behavior. A patch version is raised in every host manifest of the plugin when skill text changes. Each source SHA has one proposal per host; a rejected/edited proposal requires maintainer attention rather than an automatic overwrite.
 
+A plugin can also carry a host-only tree, `claude-skills/`, listed only in the
+Claude manifest's `skills` field. It comes from the ditto-skills `host_skills`
+flag, which is off, and is recorded under `host_files_sha256` in the lock. Its
+design, the skills it holds and the check to run before turning it on are in
+[claude-projects-research.md](claude-projects-research.md).
+
 Offline hashes detect drift, not publisher identity. Verify the source commit and review host behavior before merging a generated PR. Directory approval and installed-host behavior remain separate from these checks.

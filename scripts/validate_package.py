@@ -12,6 +12,10 @@ Lifecycle hooks are the one runtime exception: only files byte-pinned in
 scripts/hook-allowlist.json, wired through a host's own manifest (never the
 hooks/hooks.json default that several hosts discover by themselves), run local
 commands with a timeout and call nothing over the network.
+
+A plugin may also carry a host-only skill tree (claude-skills/, generated behind
+the ditto-skills "host_skills" flag). Only that host's manifest may list it, it is
+listed exactly when it exists, and its skill names never repeat a shared skill.
 """
 import argparse
 import hashlib
@@ -72,6 +76,12 @@ HOST_HOOKS = {"claude": "./hooks/claude-hooks.json"}
 # so the host never starts the script on an ordinary tool call.
 DITTO_MEMORY_TOOLS = "mcp__.*ditto.*__(search_memories|fetch_memories|save_memory|update_memory|aggregate_memories)"
 HOOK_EVENTS = {"SessionStart": {None, "startup|resume|clear", "compact"}, "PreCompact": {None}, "Stop": {None}, "PostToolUse": {DITTO_MEMORY_TOOLS}}
+# Host-only skill trees: plugin-relative folder -> the one host whose manifest may
+# list it. Claude's plugin.json "skills" field adds folders to its default skills/
+# scan; no other host in this package reads .claude-plugin/plugin.json, and the
+# ChatGPT upload carries only skills/. ditto-skills generates the tree and its
+# manifest entry together when a plugin's host_skills flag is on.
+HOST_SKILL_TREES = {"claude-skills": "claude"}
 HOOK_COMMAND = re.compile(r'sh "\$\{CLAUDE_PLUGIN_ROOT\}/hooks/ditto-hook\.sh" (connected|session-start|compact|pre-compact|stop)')
 MAX_HOOK_TIMEOUT = 10  # seconds
 NETWORK = re.compile(rb"curl|wget|\bnc\b|ssh|/dev/(tcp|udp)|https?://|\b(node|python3?|perl|ruby|osascript|powershell)\b")
@@ -170,9 +180,34 @@ def check_manifest(host, manifest, plugin, folder):
         for value in (manifest.get(key), interface.get(key), interface.get("composerIcon")):
             if isinstance(value, str) and not (folder / value).is_file():
                 raise ValueError(f"{host} manifest references a missing asset: {value}")
-    for value in ([manifest.get("skills")] if isinstance(manifest.get("skills"), str) else manifest.get("skills") or []):
-        if value.rstrip("/") not in {"./skills", "skills"}:
-            raise ValueError(f"{host} manifest must use the shared skills folder")
+    own = {f"./{tree}" for tree, owner in HOST_SKILL_TREES.items() if owner == host}
+    for value in skill_entries(manifest, host):
+        if value.rstrip("/") not in {"./skills", "skills"} | own:
+            raise ValueError(f"{host} manifest must use the shared skills folder" + (f" or its own {', '.join(sorted(own))}/" if own else ""))
+
+
+def skill_entries(manifest, host):
+    value = manifest.get("skills")
+    values = [value] if isinstance(value, str) else value or []
+    if not isinstance(values, list) or any(not isinstance(v, str) for v in values):
+        raise ValueError(f"{host} manifest skills must be a path or a list of paths")
+    return values
+
+
+def check_host_skill_trees(folder, plugin):
+    """A host-only tree exists exactly when its host lists it, and adds only new skill names."""
+    shared = {p.parent.name for p in (folder / "skills").glob("*/SKILL.md")}
+    for tree, host in HOST_SKILL_TREES.items():
+        listed = f"./{tree}" in {v.rstrip("/") for v in skill_entries(load(folder / MANIFESTS[host]), host)}
+        path = folder / tree
+        names = {p.parent.name for p in path.glob("*/SKILL.md")}
+        if listed != path.exists() or (listed and not names):
+            raise ValueError(f"{plugin}: {tree}/ must hold skills exactly when the {host} manifest lists ./{tree}/")
+        if names & shared:
+            raise ValueError(f"{plugin}: {tree}/ repeats shared skill names: {sorted(names & shared)}")
+        for entry in path.iterdir() if path.exists() else []:
+            if not entry.is_dir() or not (entry / "SKILL.md").is_file():
+                raise ValueError(f"{plugin}: {tree}/ holds only <name>/SKILL.md skill folders: {entry.name}")
 
 
 def hook_allowlist(root):
@@ -288,11 +323,13 @@ def validate(root):
                 continue
             ok = (relative.as_posix() in ALLOWED_FILES
                   or (relative.parts[0] == "skills" and item.suffix in TEXT)
+                  or (relative.parts[0] in HOST_SKILL_TREES and len(relative.parts) > 2 and item.suffix in TEXT)
                   or (relative.parts[0] == "assets" and len(relative.parts) == 2 and item.suffix in ASSETS))
             if not ok:
                 raise ValueError(f"Unexpected release file: {relative}")
         if not any((folder / "skills").glob("*/SKILL.md")):
             raise ValueError(f"{plugin} ships no skills")
+        check_host_skill_trees(folder, plugin)
     for relative in allowed:
         if not re.fullmatch(r"plugins/[a-z0-9]+(?:-[a-z0-9]+)*/hooks/[^/]+", relative):
             raise ValueError(f"{HOOK_ALLOWLIST} must map plugins/<name>/hooks/<file>: {relative}")
