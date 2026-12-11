@@ -2,13 +2,13 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ditto",
   "version": "0.4.2",
-  "description": "Ditto memory for everyday life, business and engineering: recall and save memories, keep decisions and meetings, plan weeks, trips and meals, debug, test and review code, and hand off chats.",
+  "description": "Ditto memory for everyday life, business and engineering: recall and save memories, move an agent setup into Ditto, keep decisions and meetings, plan weeks, trips and meals, debug, test and review code, and hand off chats.",
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Ditto",
         "shortDescription": "Ditto memory for life and work",
-        "longDescription": "Bring your Ditto memory into ChatGPT. Search saved knowledge, recall past conversations stored in memory, explore related subjects, and save useful summaries from your current conversation. Twenty skills put that memory to work: keep decisions, meeting notes and memory itself tidy; run weekly reviews, research briefs, specs and launch posts; grill a plan, diagnose bugs, write tests and review code; and plan your day, trips, meals, gifts, lessons and playlists. Sign in to your Ditto account to use the plugin. Direct listing, sending, and continuation of native Ditto chats are not included. Scheduled workflows, playlist creation and purchases happen only when you ask and the needed connection is available.",
+        "longDescription": "Bring your Ditto memory into ChatGPT. Search saved knowledge, recall past conversations stored in memory, explore related subjects, and save useful summaries from your current conversation. Twenty-one skills put that memory to work: keep decisions, meeting notes and memory itself tidy; move an agent setup into Ditto; run weekly reviews, research briefs, specs and launch posts; grill a plan, diagnose bugs, write tests and review code; and plan your day, trips, meals, gifts, lessons and playlists. Sign in to your Ditto account to use the plugin. Direct listing, sending, and continuation of native Ditto chats are not included. Scheduled workflows, playlist creation and purchases happen only when you ask and the needed connection is available.",
         "category": "Productivity",
         "logo": "./assets/icon.png",
         "composerIcon": "./assets/icon.png",
@@ -76,7 +76,7 @@
         "commerce_description": "The plugin does not sell subscriptions or initiate checkout. Users manage their existing Ditto subscription separately at https://app.heyditto.ai."
       },
       "publication": {
-        "release_notes": "Adds 17 skills across memory lifecycle, business, engineering and everyday life, each grounded in Ditto memory. Skills offer Ditto workflows, agents or shared spaces only with the user's agreement. No new MCP tool, hook or automatic capture is added.",
+        "release_notes": "Adds a migrate skill that moves an always-on agent setup into Ditto: it reads the Ditto account first, shows a plan, and creates or updates agents, workflows, spaces and memories only with the user's agreement. Apps are reconnected through Ditto sign-in; no credentials move. No new MCP tool, hook or automatic capture is added.",
         "countries": []
       }
     }
