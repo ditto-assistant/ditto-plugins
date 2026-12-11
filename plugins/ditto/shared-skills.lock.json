@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
   "source_repository": "https://github.com/ditto-assistant/ditto-skills",
-  "source_commit": "29cb057887e043ff7e7519201858ace79cc679d9",
+  "source_commit": "36714eccc30f9724a62f2c75f1e575621245b655",
   "host": "plugins",
   "core_sha256": "5912af5483c469ec15db27858122fc9128fc25cd239202c0fdd9727de7dd5f6b",
   "adapter_sha256": "33d8ce872df55c3fe976d4959bd48602018d3dd4581baa3c6c2283889da4c031",
-  "generator_sha256": "210bce4b3167244d234ee0cc0e5adf771a72ce78a99675ad9dcf103969018d12",
+  "generator_sha256": "7af712a5f7a76a809c0095fd37840d05b9978ddf3d27690597359434f14075c7",
   "skill_sha256": "d8ef928d648b106f338447df6b5619bb6f3b7625e72ac89a9da047376051d6e0",
   "files_sha256": {
     "plugins/ditto/skills/code-review/SKILL.md": "7d14eeb3b40ed330ad2dd4078a545d4539c96242bcd9f1ce1e130eb2bac0dd9f",
@@ -23,6 +23,8 @@
     "plugins/ditto/skills/handoff/references/workspace-cleanup.md": "43feda4be882ce38e165fdc8ae650cc32a645a39cb3910241d526ff6e8b91f76",
     "plugins/ditto/skills/launch-post/SKILL.md": "1c634996254a9a48df0b3f6ec8ae8aa094231286927686bccb82354a06b90307",
     "plugins/ditto/skills/learn-anything/SKILL.md": "997550bbdb5354c2e0e95ad358a69bd5a3f2209f22a401c1eac64bfbb9a6d9f0",
+    "plugins/ditto/skills/migrate/SKILL.md": "20f152e833808562d03baedcb3f47b351a1370e1309df9bc491572ded61b39f6",
+    "plugins/ditto/skills/migrate/references/sources.md": "00b0d15f19a6e61584766a8188189df03393b2d0bc69bbc93ac66b6a4b71638e",
     "plugins/ditto/skills/plan-meals/SKILL.md": "ca6959b54c5008e23c902c1cc8785fc63047f78988ed334bdc94fd46ccda8787",
     "plugins/ditto/skills/plan-trip/SKILL.md": "ed7aac4da4219030b40f50ecbfd726fa3adbf85042387a608f0b0c90984caf3e",
     "plugins/ditto/skills/prep-meeting/SKILL.md": "13e49ec46686cee975fb3ab13fc86c8de01378e4a749415efdc0ba9efb08f83a",

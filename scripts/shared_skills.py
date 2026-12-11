@@ -48,6 +48,15 @@ MANIFESTS = {host: f"plugins/{DEFAULT_PLUGIN}/{paths[0]}" for host, paths in PLU
 # when given a GitHub URL). A plugin opts in with "root_manifests" in plugins.json;
 # they are versioned and bumped with that plugin's own manifests.
 ROOT_MANIFESTS = {"plugins": {".kimi-plugin/plugin.json"}}
+# Host-only skill trees. A plugin's shared skills/ folder is scanned by every host,
+# so a skill meant for one host family goes in a separate folder that only that
+# host's own manifest lists. Claude's plugin.json "skills" field adds directories to
+# its default skills/ scan (code.claude.com/docs/en/plugins-reference); no other
+# host in this package reads .claude-plugin/plugin.json. A plugin opts in with
+# "host_skills": {"claude": {"catalog": ..., "enabled": true}} in plugins.json.
+# With "enabled": false (or no entry) the build is byte-identical to one without
+# this feature, and a previously generated tree and its manifest entry are removed.
+HOST_SKILLS = {"claude": {"manifest": ".claude-plugin/plugin.json", "dir": "claude-skills"}}
 
 
 def digest(value):
@@ -118,6 +127,15 @@ def plugin_registry(source):
         allowed = set().union(*ROOT_MANIFESTS.values())
         if not isinstance(roots, list) or any(not isinstance(r, str) or r not in allowed for r in roots) or len(set(roots)) != len(roots):
             raise ValueError("Invalid plugin registry: root_manifests must list known repository-root host manifests")
+        hosts = entry.get("host_skills", {})
+        if not isinstance(hosts, dict):
+            raise ValueError("Invalid plugin registry: host_skills maps a host to {catalog, enabled}")
+        for host, config in hosts.items():
+            if host not in HOST_SKILLS or not isinstance(config, dict) or set(config) != {"catalog", "enabled"} or not isinstance(config["catalog"], str) or not isinstance(config["enabled"], bool):
+                raise ValueError("Invalid plugin registry: host_skills maps a known host to exactly {catalog, enabled}")
+            host_names = catalog_names(source, config["catalog"])
+            if host_names is None or names is None or host_names & names:
+                raise ValueError("Invalid plugin registry: a host skill catalog must be explicit and share no skill with the plugin catalog")
     claimed = [r for entry in data.values() for r in entry.get("root_manifests", [])]
     if len(set(claimed)) != len(claimed):
         raise ValueError("Invalid plugin registry: a root manifest can point into only one plugin")
@@ -143,8 +161,12 @@ def catalog_names(source, catalog="memory"):
     return set(names)
 
 
-def additional_files(source, plugin=DEFAULT_PLUGIN, catalog="memory", adapted=DEFAULT_ADAPTED):
-    """New public-text skills/references are discovered without new host forks."""
+def additional_files(source, plugin=DEFAULT_PLUGIN, catalog="memory", adapted=DEFAULT_ADAPTED, folder="skills"):
+    """New public-text skills/references are discovered without new host forks.
+
+    ``folder`` is the plugin-relative output tree: the shared ``skills`` folder, or
+    a host-only tree such as ``claude-skills``.
+    """
     paths = layout(plugin, adapted)
     result = {}
     skill_root = file_at(source, "skills")
@@ -165,12 +187,64 @@ def additional_files(source, plugin=DEFAULT_PLUGIN, catalog="memory", adapted=DE
         content = public_text(item.read_bytes())
         if item.name == "SKILL.md" and not re.match(rb"\A---\nname: " + relative.parts[1].encode() + rb"\ndescription: [^\n]+\n---\n", content):
             raise ValueError("Invalid additional skill frontmatter")
-        result[f"{paths['root']}/" + relative.as_posix()] = content
+        result[f"{paths['root']}/{folder}/" + Path(*relative.parts[1:]).as_posix()] = content
     for relative in result:
         name = Path(relative).parts[3]
         if not file_at(source, f"skills/{name}/SKILL.md").is_file():
             raise ValueError("References require a skill entrypoint")
     return result
+
+
+def enabled_host_skills(host_skills):
+    """Hosts whose skill tree is switched on in one plugins.json entry."""
+    return {host: config["catalog"] for host, config in sorted((host_skills or {}).items()) if config.get("enabled") is True}
+
+
+def host_files(source, plugin, host_skills):
+    """host -> {repository path: bytes} for each enabled host-only skill tree."""
+    return {host: additional_files(source, plugin, catalog, None, HOST_SKILLS[host]["dir"])
+            for host, catalog in enabled_host_skills(host_skills).items()}
+
+
+def manifest_skill_dirs(manifest):
+    """A manifest's "skills" entries as written (string or list form)."""
+    value = manifest.get("skills", [])
+    values = [value] if isinstance(value, str) else value
+    if not isinstance(values, list) or any(not isinstance(v, str) for v in values):
+        raise ValueError("Unexpected skills field in host manifest")
+    return values
+
+
+def lists_host_tree(manifest, folder):
+    return f"./{folder}" in (v.rstrip("/") for v in manifest_skill_dirs(manifest))
+
+
+def wire_host_skills(repo, plugin, hosts):
+    """Add or remove each host-only tree in that host's own manifest "skills" field."""
+    changed = []
+    for host, spec in HOST_SKILLS.items():
+        path = file_at(repo, f"plugins/{plugin}/{spec['manifest']}")
+        if not path.exists():
+            if host in hosts:
+                raise ValueError(f"Host skills for {host} need plugins/{plugin}/{spec['manifest']}")
+            continue
+        manifest = json.loads(path.read_text())
+        if (host in hosts) == lists_host_tree(manifest, spec["dir"]):
+            continue
+        others = [v for v in manifest_skill_dirs(manifest) if v.rstrip("/") != f"./{spec['dir']}"]
+        listed = [*others, f"./{spec['dir']}/"] if host in hosts else others
+        if listed:
+            manifest["skills"] = listed
+        else:
+            manifest.pop("skills", None)
+        path.write_text(json.dumps(manifest, indent=2) + "\n")
+        changed.append(path.relative_to(Path(repo).resolve()).as_posix())
+    return changed
+
+
+def host_skill_dirs(plugin=DEFAULT_PLUGIN):
+    """Repository-relative host-only trees a plugin may carry, enabled or not."""
+    return [f"plugins/{plugin}/{spec['dir']}" for spec in HOST_SKILLS.values()]
 
 
 def host_manifests(repo, host, plugin, root_manifests=()):
@@ -201,12 +275,18 @@ def bump_manifests(repo, host, plugin, root_manifests=()):
     return [f.relative_to(Path(repo).resolve()).as_posix() for f, _ in present]
 
 
-def build(source, repo, host, bump_version=False, plugin=DEFAULT_PLUGIN, catalog="memory", adapted=DEFAULT_ADAPTED, root_manifests=()):
+def build(source, repo, host, bump_version=False, plugin=DEFAULT_PLUGIN, catalog="memory", adapted=DEFAULT_ADAPTED, root_manifests=(), host_skills=None):
     paths = layout(plugin, adapted)
     sha = source_identity(source)
     generator = file_at(source, GENERATOR).read_bytes()
     extra = additional_files(source, plugin, catalog, adapted)
     extra_hashes = {relative: digest(value) for relative, value in extra.items()}
+    hosted = host_files(source, plugin, host_skills)
+    shared_names = {Path(p).parts[3] for p in extra} | ({adapted} if adapted else set())
+    for files in hosted.values():
+        if shared_names & {Path(p).parts[3] for p in files}:
+            raise ValueError("A host skill cannot share a name with a shared skill")
+    host_hashes = {h: {relative: digest(value) for relative, value in files.items()} for h, files in hosted.items()}
     outputs = []
     lock = {"schema_version": 1, "source_repository": SOURCE_REPOSITORY, "source_commit": sha, "host": host}
     if plugin != DEFAULT_PLUGIN or adapted != DEFAULT_ADAPTED:
@@ -224,16 +304,31 @@ def build(source, repo, host, bump_version=False, plugin=DEFAULT_PLUGIN, catalog
     if skill is not None:
         lock["skill_sha256"] = digest(skill)
     lock["files_sha256"] = extra_hashes
+    if host_hashes:
+        # Absent when every host tree is off, so a disabled build matches older locks byte for byte.
+        lock["host_files_sha256"] = host_hashes
     lock_file = file_at(repo, paths["lock"])
     old = json.loads(lock_file.read_text()) if lock_file.exists() else {}
     # Do not churn release versions just because unrelated source docs moved.
-    content_keys = ("core_sha256", "adapter_sha256", "generator_sha256", "files_sha256")
+    content_keys = ("core_sha256", "adapter_sha256", "generator_sha256", "files_sha256", "host_files_sha256")
     if old and all(old.get(k) == lock.get(k) for k in content_keys) and old.get("host") == host:
         verify(repo, host, plugin=plugin)
         return False
     output_changed = skill is not None and (not file_at(repo, paths["output"]).exists() or file_at(repo, paths["output"]).read_bytes() != skill)
-    if bump_version and (output_changed or skill is None and not old or old.get("files_sha256", {}) != extra_hashes):
+    if bump_version and (output_changed or skill is None and not old or old.get("files_sha256", {}) != extra_hashes or old.get("host_files_sha256", {}) != host_hashes):
         bump_manifests(repo, host, plugin, root_manifests)
+    for old_host, files in old.get("host_files_sha256", {}).items():
+        if old_host not in HOST_SKILLS:
+            raise ValueError("Invalid previously generated host skill tree")
+        tree = f"{paths['root']}/{HOST_SKILLS[old_host]['dir']}/"
+        for relative in files:
+            if relative in host_hashes.get(old_host, {}):
+                continue
+            if not relative.startswith(tree) or ".." in Path(relative).parts:
+                raise ValueError("Invalid previously generated path")
+            file_at(repo, relative).unlink(missing_ok=True)
+        prune_empty(file_at(repo, tree.rstrip("/")))
+    wire_host_skills(repo, plugin, host_hashes)
     # A renamed or dropped adapted skill leaves its previous output behind;
     # old locks without the key used the default adapted skill.
     if old:
@@ -245,12 +340,24 @@ def build(source, repo, host, bump_version=False, plugin=DEFAULT_PLUGIN, catalog
             if not relative.startswith(paths["skills"]) or ".." in Path(relative).parts or relative == paths.get("output"):
                 raise ValueError("Invalid previously generated path")
             file_at(repo, relative).unlink(missing_ok=True)
-    for relative, content in [*outputs, (GENERATOR, generator), *extra.items(), (paths["lock"], (json.dumps(lock, indent=2) + "\n").encode())]:
+    hosted_items = [item for files in hosted.values() for item in files.items()]
+    for relative, content in [*outputs, (GENERATOR, generator), *extra.items(), *hosted_items, (paths["lock"], (json.dumps(lock, indent=2) + "\n").encode())]:
         dest = file_at(repo, relative)
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(content)
     verify(repo, host, source, plugin=plugin)
     return True
+
+
+def prune_empty(tree):
+    """Remove directories a dropped host tree left empty; never touches files."""
+    if not tree.is_dir():
+        return
+    for item in sorted((p for p in tree.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True):
+        if not any(item.iterdir()):
+            item.rmdir()
+    if not any(tree.iterdir()):
+        tree.rmdir()
 
 
 def build_all(source, repo, host, bump_version=False):
@@ -269,7 +376,7 @@ def build_all(source, repo, host, bump_version=False):
         if not file_at(repo, f"plugins/{plugin}/{PLUGIN_MANIFESTS[host][0]}").exists():
             raise ValueError(f"Distribution lacks the {plugin} plugin manifest; scaffold it before generating")
         roots = entry.get("root_manifests", []) if host == "plugins" else []
-        changed[plugin] = build(source, repo, host, bump_version, plugin, entry["catalog"], entry.get("adapted_skill"), roots)
+        changed[plugin] = build(source, repo, host, bump_version, plugin, entry["catalog"], entry.get("adapted_skill"), roots, entry.get("host_skills"))
     return changed
 
 
@@ -305,11 +412,42 @@ def verify(repo, host, source=None, plugin=DEFAULT_PLUGIN):
     for item in installed.rglob("*"):
         if item.is_symlink() or (item.is_file() and item.relative_to(Path(repo).resolve()).as_posix() not in {paths.get("output"), *extra_hashes}):
             raise ValueError("Untracked generated skill file or symlink")
+    host_hashes = verify_host_skills(repo, paths, lock)
     if source is not None:
         entry = plugin_registry(source).get(plugin)
         if entry is None or source_identity(source) != lock["source_commit"] or (adapted and file_at(source, paths["core"]).read_bytes() != core) or file_at(source, GENERATOR).read_bytes() != file_at(repo, GENERATOR).read_bytes() or {p: digest(v) for p, v in additional_files(source, plugin, entry["catalog"], adapted).items()} != extra_hashes:
             raise ValueError("Release does not match canonical source")
+        expected = {h: {p: digest(v) for p, v in files.items()} for h, files in host_files(source, plugin, entry.get("host_skills")).items()}
+        if expected != host_hashes:
+            raise ValueError("Release does not match canonical source")
     return lock
+
+
+def verify_host_skills(repo, paths, lock):
+    """Each host-only tree matches its lock, holds nothing else, and is listed by its manifest exactly when present."""
+    host_hashes = lock.get("host_files_sha256", {})
+    if not isinstance(host_hashes, dict) or set(host_hashes) - set(HOST_SKILLS) or any(not isinstance(f, dict) or not f for f in host_hashes.values()):
+        raise ValueError("Unexpected host skill tree in lock")
+    for host, spec in HOST_SKILLS.items():
+        tree = f"{paths['root']}/{spec['dir']}/"
+        files = host_hashes.get(host, {})
+        for relative, expected in files.items():
+            if not relative.startswith(tree) or ".." in Path(relative).parts or digest(file_at(repo, relative).read_bytes()) != expected:
+                raise ValueError("Host skill drift")
+        if files and not any(p.endswith("/SKILL.md") for p in files):
+            raise ValueError("Host skill tree without a skill entrypoint")
+        folder = file_at(repo, tree.rstrip("/"))
+        if folder.is_symlink():
+            raise ValueError("Untracked host skill file or symlink")
+        if folder.exists():
+            for item in folder.rglob("*"):
+                if item.is_symlink() or (item.is_file() and item.relative_to(Path(repo).resolve()).as_posix() not in files):
+                    raise ValueError("Untracked host skill file or symlink")
+        manifest = file_at(repo, f"{paths['root']}/{spec['manifest']}")
+        wired = manifest.exists() and lists_host_tree(json.loads(manifest.read_text()), spec["dir"])
+        if wired != bool(files):
+            raise ValueError(f"Host skill manifest wiring drift: {spec['manifest']} must list ./{spec['dir']}/ exactly when the lock records it")
+    return host_hashes
 
 
 def locked_plugins(repo):
@@ -338,7 +476,8 @@ def main():
         for plugin in [args.plugin] if args.plugin else locked_plugins(args.repo):
             lock = verify(args.repo, args.host, args.source, plugin=plugin)
             count = ("core_sha256" in lock) + sum(p.endswith('/SKILL.md') for p in lock.get('files_sha256', {}))
-            print(f"{args.host}/{plugin}: {count} skill(s) verified; source={lock['source_commit']}")
+            hosted = "".join(f"; {h}-only skills: {sum(p.endswith('/SKILL.md') for p in files)}" for h, files in sorted(lock.get("host_files_sha256", {}).items()))
+            print(f"{args.host}/{plugin}: {count} skill(s) verified{hosted}; source={lock['source_commit']}")
 
 
 if __name__ == "__main__":

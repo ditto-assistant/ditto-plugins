@@ -16,7 +16,7 @@ the start and save the outcome at the end.
 
 | Plugin | What it does | Skills |
 | --- | --- | --- |
-| [`ditto`](plugins/ditto/) | Ditto memory over hosted MCP, with 20 skills for life, business and engineering | see [Shared skills](#shared-skills) |
+| [`ditto`](plugins/ditto/) | Ditto memory over hosted MCP, with 21 skills for life, business and engineering | see [Shared skills](#shared-skills) |
 
 ## Install
 
@@ -182,6 +182,7 @@ only with your agreement.
 | Memory | `handoff` | Save verified continuation context before archiving a chat ([host limits](docs/handoff.md)) |
 | Memory | `tidy-memory` | Find duplicate, stale and contradictory memories on a topic and fix them with approval |
 | Memory | `decision-log` | Record decisions with rationale, share them with the team, answer "why did we?" |
+| Setup | `migrate` | Move an always-on agent setup into Ditto: agents, routines, spaces, memories and app reconnection, without duplicates |
 | Business | `prep-meeting` | Brief before a meeting from memory; save decisions and action items after |
 | Business | `weekly-review` | Wins, misses and next priorities from the week, optionally scheduled |
 | Business | `research-brief` | A cited research brief compared with what Ditto already knows |
