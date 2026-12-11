@@ -25,12 +25,14 @@ for each host's full steps.
 
 ## Skills
 
-Twenty skills put your Ditto memory to work. Each one recalls what Ditto knows
+Twenty-one skills put your Ditto memory to work. Each one recalls what Ditto knows
 first, saves only what you approve, and sets up a Ditto workflow, agent or shared
 space only when you agree to that specific one.
 
 - **Memory:** `ditto-memory`, `handoff`, `tidy-memory` (fix duplicate and stale
   memories), `decision-log` (decisions with rationale, shared with your team).
+- **Setup:** `migrate` (move an always-on agent setup into Ditto: agents,
+  routines, spaces, memories and app reconnection, without duplicates).
 - **Business:** `prep-meeting`, `weekly-review`, `research-brief`, `write-spec`,
   `launch-post`.
 - **Engineering:** `grill-me` (stress-test a plan), `diagnose-bug`, `tdd`,

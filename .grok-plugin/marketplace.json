@@ -9,7 +9,7 @@
     {
       "name": "ditto",
       "source": "./plugins/ditto",
-      "description": "Ditto memory through hosted MCP, with 20 skills for life, business and engineering, from decision logs and weekly reviews to code review and trip planning.",
+      "description": "Ditto memory through hosted MCP, with 21 skills for life, business and engineering, from decision logs and weekly reviews to code review and trip planning.",
       "category": "productivity",
       "homepage": "https://heyditto.ai",
       "keywords": [
