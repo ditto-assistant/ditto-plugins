@@ -199,6 +199,12 @@ only with your agreement.
 | Life | `gift-ideas` | Thoughtful gifts from what you remember about someone |
 | Life | `curate-music` | Playlists for your chosen service from your memory and library |
 
+Three Claude-only skills for Projects in the Claude apps (`claude-project-setup`,
+`claude-project-sync`, `claude-project-catchup`) are written in ditto-skills but
+switched off, so this package does not ship them yet; see
+[the Claude Projects research](docs/claude-projects-research.md) for what they do
+and the check that comes before turning them on.
+
 The hosted MCP server serves the five memory-lifecycle skills (`ditto-memory`,
 `handoff`, `tidy-memory`, `decision-log`, `prep-meeting`) to MCP skill importers.
 
@@ -226,6 +232,7 @@ plugins/<name>/
   mcp_config.json  # Antigravity native mode (serverUrl)
   assets/          # icon.png, logo.svg
   skills/          # generated shared skills
+  claude-skills/   # optional Claude-only skills, listed only by .claude-plugin; off, not shipped yet
   shared-skills.lock.json
 ```
 
