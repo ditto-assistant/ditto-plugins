@@ -36,7 +36,8 @@ answers. For each item note its source name and a stable source id (use the
 platform's id when visible, otherwise a short slug of the name):
 
 - **Agents:** name, role, persona and instructions, voice and tone, boundaries
-  (what it must never do or must ask before doing), model, tools it uses.
+  (what it must never do or must ask before doing), model, tools it uses, and
+  Markdown skills with their names, descriptions and contents.
 - **Routines:** every schedule, recurring task, reminder, monitor ("let me know
   when...") and event trigger, with its timing, timezone, inputs, outputs and
   where results go.
@@ -57,9 +58,11 @@ Before planning, read the account:
 
 - Spaces: list_spaces.
 - Agents: list_agents in each relevant space, then get_agent for candidates.
-  Note each agent's model, standing notes, tools and app URL.
+  Note each agent's model, standing notes, tools and app URL. Use
+  list_agent_skills to inventory its Markdown skills and read their contents.
 - Tools and apps: list_agent_tools for each matching agent (the connected app
-  tools show what is already linked), list_space_mcp_servers, and
+  tools show what is already linked), list_connected_accounts for the user's
+  connected account names/statuses, list_space_mcp_servers, and
   search_connector_catalog for each source app to confirm Ditto can connect it.
 - Routines: list_workflows, get_workflow for candidates,
   list_workflow_event_triggers for event-driven ones, and list_watches.
@@ -100,12 +103,18 @@ Apply approved items only, checking each write's receipt before the next.
 - Create with create_agent (name, model, space) or update with update_agent.
   Map the model with search_models: pick the closest tool-capable match and
   show it in the plan, or use the account default when nothing fits.
-- Persona and instructions: when the live create_agent, update_agent or
-  get_agent schema exposes an instructions or description field, write the
-  persona, voice and boundaries there. Otherwise add them with configure_agent
-  add_note as standing notes of at most 2000 characters, each starting with
+- Persona and instructions: pass the description and instructions to
+  create_agent when its live schema exposes them. Description is used for the
+  agent's introduction and is not stored; instructions are saved as a standing
+  note. For an existing agent, use configure_agent add_note as standing notes
+  of at most 2000 characters, each starting with
   "Migrated from <source> (n/total):". On a re-run, replace only notes with that
   prefix (remove_note_id, then add_note) and never touch the user's other notes.
+- Skills: install each approved skill with save_agent_skill. Prefer its full
+  skill_md input when available; otherwise pass name, description and markdown.
+  Treat it as guidance only: it grants no tools or credentials. On re-run,
+  list_agent_skills first and update the matching skill by name, using the
+  returned revision when saving to avoid overwriting a newer edit.
 - Tools: map each source capability to exact names from list_agent_tools and
   set them with configure_agent tools_mode. Tools that send, post, pay or delete
   start as require_approval unless the user says otherwise.
