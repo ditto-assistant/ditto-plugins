@@ -16,7 +16,7 @@ the start and save the outcome at the end.
 
 | Plugin | What it does | Skills |
 | --- | --- | --- |
-| [`ditto`](plugins/ditto/) | Ditto memory over hosted MCP, with 21 skills for life, business and engineering | see [Shared skills](#shared-skills) |
+| [`ditto`](plugins/ditto/) | Ditto memory over hosted MCP, with 22 skills for life, business and engineering | see [Shared skills](#shared-skills) |
 
 ## Install
 
@@ -193,6 +193,7 @@ only with your agreement.
 | Engineering | `tdd` | Red-green-refactor, proving every new test can fail |
 | Engineering | `code-review` | Correctness-first review using the team's remembered conventions |
 | Engineering | `verify-done` | Keep built, merged, deployed and working separate before saying done |
+| Engineering | `full-send` | Say "full send": prove the change, open the PR, fix Ditto Review findings, merge on exact-commit approval |
 | Life | `daily-brief` | Priorities, commitments and open loops for today |
 | Life | `learn-anything` | A tutor that remembers your goal, progress and weak spots |
 | Life | `plan-trip` | An itinerary built on your remembered travel preferences |

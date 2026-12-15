@@ -36,7 +36,7 @@ space only when you agree to that specific one.
 - **Business:** `prep-meeting`, `weekly-review`, `research-brief`, `write-spec`,
   `launch-post`.
 - **Engineering:** `grill-me` (stress-test a plan), `diagnose-bug`, `tdd`,
-  `code-review`, `verify-done`.
+  `code-review`, `verify-done`, `full-send`.
 - **Life:** `daily-brief`, `learn-anything`, `plan-trip`, `plan-meals`,
   `gift-ideas`, `curate-music`.
 
