@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_repository": "https://github.com/ditto-assistant/ditto-skills",
-  "source_commit": "8eee6b51f817bdb73c6439dcda1493cccf6f6d1b",
+  "source_commit": "4de5f02cb19cd363ce2b9e060af8058c99ac76b6",
   "host": "plugins",
   "core_sha256": "5912af5483c469ec15db27858122fc9128fc25cd239202c0fdd9727de7dd5f6b",
   "adapter_sha256": "33d8ce872df55c3fe976d4959bd48602018d3dd4581baa3c6c2283889da4c031",
