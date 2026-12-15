@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "source_repository": "https://github.com/ditto-assistant/ditto-skills",
-  "source_commit": "36714eccc30f9724a62f2c75f1e575621245b655",
+  "source_commit": "8eee6b51f817bdb73c6439dcda1493cccf6f6d1b",
   "host": "plugins",
   "core_sha256": "5912af5483c469ec15db27858122fc9128fc25cd239202c0fdd9727de7dd5f6b",
   "adapter_sha256": "33d8ce872df55c3fe976d4959bd48602018d3dd4581baa3c6c2283889da4c031",
@@ -16,6 +16,9 @@
     "plugins/ditto/skills/decision-log/SKILL.md": "fe131adeab044ebef9ec0d98be607629cdf7acf27b65d344ac6a01b333a52985",
     "plugins/ditto/skills/diagnose-bug/SKILL.md": "a8209a3c7adab8925c520586353eda235ef44663c17ebfc2025156ef7f221f29",
     "plugins/ditto/skills/diagnose-bug/references/coding-agent.md": "cf3a3daa29e74731e9c3763130c979bae73922229ec22f018d9c280c08962719",
+    "plugins/ditto/skills/full-send/NOTICE.md": "c4d2230311b041f9763632a3d20e2b6bd63e8172a3faa528cb05da793a924f52",
+    "plugins/ditto/skills/full-send/SKILL.md": "8ffa940f2d1b58f8492fdd0c220af8c74c410829e4093f5b721c73c2d39c12e7",
+    "plugins/ditto/skills/full-send/references/coding-agent.md": "1a4f6c4827e2d9d5b770e1e1d8594addfc6c5b2e16921db599e63e1fd6166371",
     "plugins/ditto/skills/gift-ideas/SKILL.md": "f8c60204bb8fb8156e1a6d2e7130009a905d6cb2b3dfecf5098f1983b58b1db1",
     "plugins/ditto/skills/grill-me/SKILL.md": "14e9e774d33286f0a51fc8521dd9ed479e7eccbd5567697da3a6586b8564cf2a",
     "plugins/ditto/skills/handoff/SKILL.md": "7ff62ccbee9bac8359db9af178f295b4398e81983c4ccb915d7e4927b379d334",
